@@ -3,8 +3,9 @@
 <p align="center"><b>A temporary system for testing, next to your real one.</b></p>
 
 <p align="center">
-Boot a writable copy of your CachyOS root with its own Limine menu entry and a frozen kernel.<br>
-Try upgrades, packages and risky projects there, then delete it with one script.
+Keep a project's tools, or an experiment that may break, in a bootable fork of your CachyOS root<br>
+with its own Limine entry and a frozen kernel, while your main system keeps updating.<br>
+When you are done, delete the fork with one script.
 </p>
 
 <p align="center">
@@ -14,11 +15,12 @@ Try upgrades, packages and risky projects there, then delete it with one script.
 </p>
 
 A bash script for **CachyOS** (btrfs root, Limine bootloader) that creates a temporary, bootable,
-writable copy of your root subvolume, a "side root", with its own entry in the Limine menu. You
-boot it, do risky or long-running work in it (a project that needs a different toolchain, a
-big upgrade you want to try, a two-month experiment), and remove it when you are done. What you
-do in the side root does not change your main root (`@`); `/home` and other shared mounts are
-shared (see [What stays shared](#what-stays-shared)).
+writable fork of your root subvolume, a "side root", with its own entry in the Limine menu. You
+boot it and keep there whatever you want away from your main system: the tools of a project that
+will be discarded later, or an experiment with a high chance of breaking things. Meanwhile your
+main system carries on with its normal updates. When you are done, you remove the side root and
+there is nothing to unwind. What you do in the side root does not change your main root (`@`);
+`/home` and other shared mounts are shared (see [What stays shared](#what-stays-shared)).
 
 > **Use at your own risk.** The script changes your bootloader configuration, your boot partition
 > and your btrfs filesystem. It is tested against stubs and on one real machine (see
@@ -28,13 +30,19 @@ shared (see [What stays shared](#what-stays-shared)).
 ## The idea
 
 <p align="center">
-  <img src="assets/why-side-root.png" alt="Diagram: testing on the main system puts your daily system at risk; testing in a side root branches off a snapshot and is removed afterwards" width="860">
+  <img src="assets/why-side-root.png" alt="Diagram: undoing a long-lived or risky test with a snapshot after two months also rolls back every update and config change; a side root is forked off, used and removed while the main system keeps its updates" width="860">
 </p>
 
-- **Try things without betting your daily system.** A big upgrade, a new toolchain or a long
-  experiment happens in a copy. If it goes wrong, you delete the copy.
-- **A frozen kernel.** The side root boots its own copy of the kernel and initramfs, so kernel
-  updates in the main system do not break it.
+- **Keep project tools and risky experiments off your main system.** Install the toolchain for a
+  project, run a high-risk experiment or do any other messy testing in a fork of your root. If it
+  goes wrong, or when you are done, you delete the fork.
+- **No long way back.** Undoing software on the main system with a snapshot means rolling back
+  everything since the snapshot, including the updates and config changes of the weeks in between
+  that you wanted to keep. With a side root there is nothing to roll back: you remove it and the
+  main system is as you left it. (Snapshots remain the right tool for undoing one change you made
+  a moment ago.)
+- **The main system keeps updating.** The side root boots its own copy of the kernel and
+  initramfs, so kernel updates in the main system do not break it.
 - **Cheap.** A btrfs snapshot shares its data with the original; only what you change takes space
   (plus the copied boot files, about 70 MiB for the kernel and initramfs).
 - **Clean removal.** One generated script removes the boot entry, the boot files, the subvolume
