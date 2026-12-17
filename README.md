@@ -13,12 +13,6 @@ Try upgrades, packages and risky projects there, then delete it with one script.
   <img alt="ShellCheck clean" src="https://img.shields.io/badge/shellcheck-clean-1c2c6c">
 </p>
 
-<p align="center">
-  <img src="assets/create-demo.gif" alt="Terminal demo: creating a side root with create-side-root.sh" width="820">
-  <br>
-  <sub>Condensed demo of a run (real output, shortened). Removal is shown <a href="#removing-a-side-root">below</a>.</sub>
-</p>
-
 A bash script for **CachyOS** (btrfs root, Limine bootloader) that creates a temporary, bootable,
 writable copy of your root subvolume, a "side root", with its own entry in the Limine menu. You
 boot it, do risky or long-running work in it (a project that needs a different toolchain, a
@@ -101,6 +95,12 @@ sudo ./create-side-root.sh           # creates the side root after showing the p
 ```
 
 `--check` only mounts the btrfs top level temporarily.
+
+<p align="center">
+  <img src="assets/create-demo.gif" alt="Terminal demo: creating a side root with create-side-root.sh" width="820">
+  <br>
+  <sub>Condensed demo of a run (real output, shortened).</sub>
+</p>
 
 The script asks for a name (`a-z`, `0-9`, `-`, `_`), asks you to confirm that you are in the main
 system and that package and bootloader operations are stopped, prints the plan (what will be
