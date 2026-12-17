@@ -1,15 +1,56 @@
-# create-side-root
+<h1 align="center">create-side-root</h1>
+
+<p align="center"><b>A temporary system for testing, next to your real one.</b></p>
+
+<p align="center">
+Boot a writable copy of your CachyOS root with its own Limine menu entry and a frozen kernel.<br>
+Try upgrades, packages and risky projects there, then delete it with one script.
+</p>
+
+<p align="center">
+  <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-1c2c6c">
+  <img alt="178 test checks" src="https://img.shields.io/badge/tests-178%20checks-1c2c6c">
+  <img alt="ShellCheck clean" src="https://img.shields.io/badge/shellcheck-clean-1c2c6c">
+</p>
+
+<p align="center">
+  <img src="assets/create-demo.gif" alt="Terminal demo: creating a side root with create-side-root.sh" width="820">
+  <br>
+  <sub>Condensed demo of a run (real output, shortened). Removal is shown <a href="#removing-a-side-root">below</a>.</sub>
+</p>
 
 A bash script for **CachyOS** (btrfs root, Limine bootloader) that creates a temporary, bootable,
 writable copy of your root subvolume, a "side root", with its own entry in the Limine menu. You
 boot it, do risky or long-running work in it (a project that needs a different toolchain, a
-big upgrade you want to try, a two-month experiment), and remove it when you are done. Your main
-system stays as it is.
+big upgrade you want to try, a two-month experiment), and remove it when you are done. What you
+do in the side root does not change your main root (`@`); `/home` and other shared mounts are
+shared (see [What stays shared](#what-stays-shared)).
 
 > **Use at your own risk.** The script changes your bootloader configuration, your boot partition
 > and your btrfs filesystem. It is tested against stubs and on one real machine (see
 > [Testing](#testing)). Read the plan it prints, keep a backup, and do not run it on a system you
 > cannot recover. No warranty, see [LICENSE](LICENSE).
+
+## The idea
+
+<p align="center">
+  <img src="assets/why-side-root.png" alt="Diagram: testing on the main system puts your daily system at risk; testing in a side root branches off a snapshot and is removed afterwards" width="860">
+</p>
+
+- **Try things without betting your daily system.** A big upgrade, a new toolchain or a long
+  experiment happens in a copy. If it goes wrong, you delete the copy.
+- **A frozen kernel.** The side root boots its own copy of the kernel and initramfs, so kernel
+  updates in the main system do not break it.
+- **Cheap.** A btrfs snapshot shares its data with the original; only what you change takes space
+  (plus the copied boot files, about 70 MiB for the kernel and initramfs).
+- **Clean removal.** One generated script removes the boot entry, the boot files, the subvolume
+  and the records, after checking that it is safe to do so.
+
+## How it works
+
+<p align="center">
+  <img src="assets/how-it-works.png" alt="Diagram: the btrfs root has @ and the snapshot @name, the boot partition has two Limine entries, the main kernel files and a frozen copy for the side root" width="860">
+</p>
 
 ## What it does
 
@@ -34,6 +75,8 @@ system stays as it is.
 
 Several side roots can exist next to each other. Each has its own subvolume, boot-file directory,
 Limine block, records and removal script; a second run with the same name is refused.
+
+### What stays shared
 
 What stays **shared** with the main system (inherited from your fstab): `/home` and any other
 mounts such as `/var/cache`, `/var/tmp`, `/srv`, `/root` and data disks. The script lists them
@@ -85,14 +128,25 @@ Removal is never automatic. From the **main system**, run the script that was ge
 sudo /var/lib/side-roots/<name>.remove.sh
 ```
 
-It runs all its checks first and changes nothing if one fails: it must be run from the main system,
-pacman must not be running, the boot partition must be mounted and be the one recorded at creation,
-the entry's begin and end markers in `limine.conf` must appear once each and in the right order, no
-other Limine entry may use the frozen boot files, and the subvolume must have no nested subvolumes
-and must not be mounted. Then it asks, checks pacman, the markers and the references to the boot files once more, verifies the new
-`limine.conf` before it replaces the old one, and removes the Limine entry, the frozen boot files, the subvolume
-(waiting until btrfs has released the space), the Snapper restore point and the records. The same
-steps are written out in `<name>.notes` if you prefer to do them by hand.
+<p align="center">
+  <img src="assets/remove-demo.gif" alt="Terminal demo: removing a side root with its generated removal script" width="820">
+  <br>
+  <sub>Condensed demo of a removal (real output, shortened).</sub>
+</p>
+
+It runs all its checks first and changes nothing if one fails:
+
+- it must be run from the main system, and pacman must not be running;
+- the boot partition must be mounted and be the one recorded at creation;
+- the entry's begin and end markers in `limine.conf` must appear once each and in the right order;
+- no other Limine entry may use the frozen boot files;
+- the subvolume must have no nested subvolumes and must not be mounted.
+
+Then it asks. After your answer it checks pacman, the markers and the references to the boot files
+once more, verifies the new `limine.conf` before it replaces the old one, and removes the Limine
+entry, the frozen boot files, the subvolume (waiting until btrfs has released the space), the
+Snapper restore point and the records. The same steps are written out in `<name>.notes` if you
+prefer to do them by hand.
 
 ## Limits and things to know
 
@@ -102,6 +156,9 @@ steps are written out in `<name>.notes` if you prefer to do them by hand.
   root; they stay at their versions from creation. Hooks of Limine/mkinitcpio packages fail inside
   the side root with "Boot path '/boot' is not a mounted FAT32 boot partition". That is expected
   and is deliberately left visible.
+- **Other kernels are not frozen.** Only the kernel the side root boots is frozen. If you also
+  have, say, an LTS kernel installed, `pacman -Syu` in the side root updates it; that does not
+  affect the frozen kernel, and the side root has no boot entry for it.
 - **Maintenance window.** The script takes pacman's lock only after the checks and your
   confirmation (and re-checks the kernel and package state at that point). Between the questions
   and the end of the run you must not run package or bootloader operations. `limine.conf` is
@@ -128,12 +185,14 @@ sudo tests/run-tests.sh          # fake system, stub programs, 178 checks, touch
 shellcheck create-side-root.sh
 ```
 
-The runner builds a fake root tree, btrfs top level and boot partition in a scratch directory and
-runs the script against it with stubs for `btrfs`, `pacman`, `snapper` and friends (the real
-`systemctl --root ... mask` and `systemd-escape` are used). It covers a normal run, `--check`,
-`SEPARATE_LOGS` on and off, rollback, name collisions, a second side root, changed kernel or
-packages after the lock, `subvol=` and `subvolid=` handling, boot-partition mount points,
-localized pacman messages and the removal script.
+The test runner needs root (it creates device nodes and owners inside a scratch directory),
+`python3`, `systemctl`, `systemd-escape`, `b2sum` and `flock`. It builds a fake root tree, btrfs
+top level and boot partition in that scratch directory and runs the script against it with stubs
+for `btrfs`, `pacman`, `snapper` and friends (the real `systemctl --root ... mask` and
+`systemd-escape` are used). It covers a normal run, `--check`, `SEPARATE_LOGS` on and off,
+rollback, name collisions, a second side root, changed kernel or packages after the lock,
+`subvol=` and `subvolid=` handling, boot-partition mount points, localized pacman messages and the
+removal script.
 
 It tests the script's logic, **not** real btrfs, Limine or systemd behaviour. The script was also
 exercised on one real CachyOS machine (btrfs, Limine, Snapper, `limine-snapper-sync`): creating,
@@ -154,6 +213,11 @@ The idea, the requirements and the real-world testing are mine. I work as a sysa
 programmer. The code was written with heavy help from AI (Claude), and was cross-checked against
 other AI reviewers. I can read bash at a basic level, so please read the code and the plan the
 script prints before you trust it. Bug reports are welcome and I will answer them as time allows.
+When you report a problem, please include the output of `sudo ./create-side-root.sh --check`
+(it changes nothing).
+
+The diagrams and demo animations in this README were also made with AI help. The terminal demos are
+condensed from real output, with names and IDs replaced.
 
 ## License
 
