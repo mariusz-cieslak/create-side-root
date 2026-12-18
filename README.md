@@ -48,6 +48,15 @@ there is nothing to unwind. What you do in the side root does not change your ma
 - **Clean removal.** One generated script removes the boot entry, the boot files, the subvolume
   and the records, after checking that it is safe to do so.
 
+## Several side roots can exist next to each other
+
+Each has its own subvolume, boot-file directory,
+Limine block, records and removal script; a second run with the same name is refused.
+
+<p align="center">
+  <img src="assets/multiple-side-roots.png" alt="Diagram: two side roots forked from the main system at different times; side root 1 is used for a while and removed with one script, side root 2 is kept and used as long as needed" width="860">
+</p>
+
 ## How it works
 
 <p align="center">
@@ -75,13 +84,6 @@ there is nothing to unwind. What you do in the side root does not change your ma
   of itself or adds boot entries for them. Snapshots of the main system are unaffected.
 - Writes records, notes and a **removal script** to `/var/lib/side-roots/<name>.*`.
 - Rolls back everything it did if a step fails.
-
-Several side roots can exist next to each other. Each has its own subvolume, boot-file directory,
-Limine block, records and removal script; a second run with the same name is refused.
-
-<p align="center">
-  <img src="assets/multiple-side-roots.png" alt="Diagram: two side roots forked from the main system at different times; side root 1 is used for a while and removed with one script, side root 2 is kept and used as long as needed" width="860">
-</p>
 
 ### What stays shared
 
