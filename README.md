@@ -70,8 +70,9 @@ there is nothing to unwind. What you do in the side root does not change your ma
 - By default gives the side root **its own `/var/log`** (`SEPARATE_LOGS=1`, an empty directory
   skeleton with the original owners and modes), so its journal and `pacman.log` are separate from
   the main system's. Set `SEPARATE_LOGS=0` at the top of the script to share them.
-- Masks Snapper timers, `limine-snapper-sync` and disables `snap-pac` snapshots inside the side
-  root.
+- **Turns off automatic snapshots inside the side root.** The Snapper timers and `limine-snapper-sync`
+  are masked and `snap-pac` is set not to take snapshots, so the side root never creates snapshots
+  of itself or adds boot entries for them. Snapshots of the main system are unaffected.
 - Writes records, notes and a **removal script** to `/var/lib/side-roots/<name>.*`.
 - Rolls back everything it did if a step fails.
 
