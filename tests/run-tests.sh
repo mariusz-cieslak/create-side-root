@@ -774,6 +774,41 @@ rmrun test_project y
 check "after fixing limine.conf the removal completes" bash -c "[[ $(cat "$W/rm.rc") == 0 && ! -e '$H/top/@test_project' && ! -e '$H/boot/side-roots' ]]"
 check "no temporary file left behind after a normal removal" bash -c "! ls /tmp/side-root-remove.* >/dev/null 2>&1"
 
+# ---- S32 @_backup_* subvolumes: an informational note, never a question -------------------------------------
+scenario "S32 existing @_backup_* subvolumes only produce a note"
+build_world; make_script
+run_script "$W/out" $'test_project\ny\ny' --check
+check "no @_backup_* subvolume: no note" hasnt "$W/out" '@_backup_'
+build_world; make_script
+mkdir "$H/top/@_backup_2026-12-16T20:46:25.829Z"
+run_script "$W/out" "$ANS"
+check "one backup: run completes without a question" test "$(rc "$W/out")" = 0
+check "one backup: side root created" test -d "$H/top/@test_project"
+check "one backup: note names it" has "$W/out" 'Note: 1 @_backup_\* subvolume\(s\) exist: @_backup_2026-12-16T20:46:25.829Z'
+check "one backup: says the script does not touch it" has "$W/out" 'does not touch them'
+check "one backup: no old 'obsolete' wording, no question" hasnt "$W/out" 'obsolete|Continue with these'
+check "one backup: no cleanup hint" hasnt "$W/out" 'You have [0-9]+ of them'
+check "one backup: still there afterwards" test -d "$H/top/@_backup_2026-12-16T20:46:25.829Z"
+build_world; make_script
+mkdir "$H/top/@_backup_2026-12-01T10:00:00.000Z" "$H/top/@_backup_2026-12-05T10:00:00.000Z" "$H/top/@_backup_2026-12-16T20:46:25.829Z"
+run_script "$W/out" $'test_project\ny\ny' --check
+check "three backups: --check completes" test "$(rc "$W/out")" = 0
+check "three backups: cleanup hint with the count" has "$W/out" 'You have 3 of them'
+
+# ---- S33 a differently written path still counts as a reference to the boot files (FAT is case-insensitive) ----
+scenario "S33 removal stops when another entry references the boot files in different letter case"
+build_world; make_script
+run_script "$W/out" "$ANS"
+D=$R/var/lib/side-roots
+printf '\n//manual-entry\n    protocol: linux\n    kernel_path: boot():/Side-Roots/TEST_PROJECT/vmlinuz\n' >> "$H/boot/limine.conf"
+rmrun test_project y
+check "different case: refused" test "$(cat "$W/rm.rc")" != 0
+has "$W/rm.out" 'STOP: another Limine entry still uses'
+check "different case: boot files, subvolume, records and own block kept" bash -c "[[ -f '$H/boot/side-roots/test_project/vmlinuz' && -d '$H/top/@test_project' && -f '$D/test_project.info' ]] && grep -qx '# BEGIN side-root:test_project' '$H/boot/limine.conf'"
+sed -i '/manual-entry/,$d' "$H/boot/limine.conf"
+rmrun test_project y
+check "different case: after fixing limine.conf the removal completes" bash -c "[[ $(cat "$W/rm.rc") == 0 && ! -e '$H/top/@test_project' && ! -e '$H/boot/side-roots' ]]"
+
 echo
 echo "=== passed: $PASS  failed: $FAIL"
 [[ $FAIL -eq 0 ]]

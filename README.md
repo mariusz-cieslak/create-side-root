@@ -10,7 +10,7 @@ When you are done, delete the fork with one script.
 
 <p align="center">
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-1c2c6c">
-  <img alt="178 test checks" src="https://img.shields.io/badge/tests-178%20checks-1c2c6c">
+  <img alt="191 test checks" src="https://img.shields.io/badge/tests-191%20checks-1c2c6c">
   <img alt="ShellCheck clean" src="https://img.shields.io/badge/shellcheck-clean-1c2c6c">
 </p>
 
@@ -79,6 +79,10 @@ there is nothing to unwind. What you do in the side root does not change your ma
 Several side roots can exist next to each other. Each has its own subvolume, boot-file directory,
 Limine block, records and removal script; a second run with the same name is refused.
 
+<p align="center">
+  <img src="assets/multiple-side-roots.png" alt="Diagram: two side roots forked from the main system at different times; side root 1 is used for a while and removed with one script, side root 2 is kept and used as long as needed" width="860">
+</p>
+
 ### What stays shared
 
 What stays **shared** with the main system (inherited from your fstab): `/home` and any other
@@ -108,7 +112,7 @@ sudo ./create-side-root.sh           # creates the side root after showing the p
 <p align="center">
   <img src="assets/create-demo.gif" alt="Terminal demo: creating a side root with create-side-root.sh" width="820">
   <br>
-  <sub>Condensed demo of a run (real output, shortened).</sub>
+  <sub>Condensed demo of a run (based on real output).</sub>
 </p>
 
 The script asks for a name (`a-z`, `0-9`, `-`, `_`), asks you to confirm that you are in the main
@@ -140,7 +144,7 @@ sudo /var/lib/side-roots/<name>.remove.sh
 <p align="center">
   <img src="assets/remove-demo.gif" alt="Terminal demo: removing a side root with its generated removal script" width="820">
   <br>
-  <sub>Condensed demo of a removal (real output, shortened).</sub>
+  <sub>Condensed demo of a removal (based on real output).</sub>
 </p>
 
 It runs all its checks first and changes nothing if one fails:
@@ -156,6 +160,12 @@ once more, verifies the new `limine.conf` before it replaces the old one, and re
 entry, the frozen boot files, the subvolume (waiting until btrfs has released the space), the
 Snapper restore point and the records. The same steps are written out in `<name>.notes` if you
 prefer to do them by hand.
+
+What the Limine boot menu looks like while a side root exists, and after you remove it:
+
+<p align="center">
+  <img src="assets/limine-menu.png" alt="Illustration: the Limine boot menu with an extra CachyOS (demo) entry at the end after creating a side root, and the original menu without it after removal" width="860">
+</p>
 
 ## Limits and things to know
 
@@ -178,6 +188,8 @@ prefer to do them by hand.
   package inside the side root. The script warns about it.
 - **Boot partition size.** `limine-snapper-sync` stops adding entries at about 85% usage. The
   script warns when the copied boot files would push it above 80% (`ESP_WARN_PERCENT`).
+- **Existing `@_backup_*` subvolumes** (usually left by a snapshot restore) are listed in a note and
+  never touched; they use disk space until you delete them.
 - **Shared data.** Different application versions in the two roots can modify the shared `/home`
   in ways that affect the other root.
 - **Locale.** The script forces `LC_ALL=C` because it parses tool output.
@@ -190,7 +202,7 @@ prefer to do them by hand.
 ## Testing
 
 ```bash
-sudo tests/run-tests.sh          # fake system, stub programs, 178 checks, touches nothing real
+sudo tests/run-tests.sh          # fake system, stub programs, 191 checks, touches nothing real
 shellcheck create-side-root.sh
 ```
 
@@ -218,15 +230,15 @@ system with a frozen kernel and its own boot files.
 
 ## AI assistance
 
-The idea, the requirements and the real-world testing are mine. I work as a sysadmin, not as a
-programmer. The code was written with heavy help from AI (Claude), and was cross-checked against
-other AI reviewers. I can read bash at a basic level, so please read the code and the plan the
-script prints before you trust it. Bug reports are welcome and I will answer them as time allows.
-When you report a problem, please include the output of `sudo ./create-side-root.sh --check`
-(it changes nothing).
+The idea, the requirements and the real-world testing are mine. My background is in systems
+administration, not software development. The code was written with heavy help from AI (Claude),
+and was cross-checked against other AI reviewers. I can read bash at a basic level, so please read
+the code and the plan the script prints before you trust it. Bug reports are welcome and I will
+answer them as time allows. When you report a problem, please include the output of
+`sudo ./create-side-root.sh --check` (it changes nothing).
 
 The diagrams and demo animations in this README were also made with AI help. The terminal demos are
-condensed from real output, with names and IDs replaced.
+condensed and lightly reworded from real output, with names and IDs replaced.
 
 ## License
 

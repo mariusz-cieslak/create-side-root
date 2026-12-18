@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# create-side-root.sh  (v20.3.1)
+# create-side-root.sh  (v20.3.2)
 #
 # For CachyOS with a btrfs root (@), Limine and a separate ESP/boot partition.
 #
@@ -49,7 +49,7 @@ export LC_ALL=C
 # ---- settings ---------------------------------------------------------------
 MIN_FREE_GIB=8            # required "Free (estimated)" on the root filesystem
 MIN_UNALLOC_GIB=2         # required unallocated space on the root filesystem
-MAX_OLD_BACKUPS=2         # warn if more @_backup_* subvolumes than this exist
+MAX_OLD_BACKUPS=2         # add a hint to clean up when more @_backup_* subvolumes than this exist (informational only)
 ESP_MARGIN_MIB=100        # free space to keep on the ESP after copying the boot files
 ESP_WARN_PERCENT=80       # warn if the ESP would be fuller than this after copying (limine-snapper-sync stops adding entries at about 85%)
 SEPARATE_LOGS=1           # 1: the side root gets its own, empty /var/log (deleted with it); 0: it shares the main system's log mount
@@ -325,9 +325,10 @@ UNALLOC_B=$(usage_val "Device unallocated:")
 
 mapfile -t OLD < <(find "$TOPDIR" -maxdepth 1 -name '@_backup_*' -printf '%f\n' | sort)
 if (( ${#OLD[@]} > 0 )); then
-  warn "${#OLD[@]} obsolete @_backup_* subvolume(s) remain: ${OLD[*]}"
-  (( ${#OLD[@]} <= MAX_OLD_BACKUPS )) || warn "This exceeds the informational threshold of $MAX_OLD_BACKUPS."
-  ask_yes "Continue with these old backup subvolumes still present?" || { echo "Aborted."; exit 0; }
+  info "Note: ${#OLD[@]} @_backup_* subvolume(s) exist: ${OLD[*]}"
+  echo "    These are usually left by a snapshot restore. This script does not touch them."
+  echo "    They use disk space; delete them when you no longer need to go back to that state."
+  (( ${#OLD[@]} <= MAX_OLD_BACKUPS )) || echo "    You have ${#OLD[@]} of them; consider deleting the ones you no longer need."
 fi
 
 if command -v snapper >/dev/null && grep -qw "$SNAPPER_CONFIG" < <(snapper list-configs 2>/dev/null); then HAVE_SNAPPER=1; fi
@@ -1004,7 +1005,7 @@ Or do the same steps by hand:
      END line. If it prints anything else, do NOT run the sed below; edit limine.conf by hand.
        sed -i '/^# BEGIN side-root:$NAME\$/,/^# END side-root:$NAME\$/d' "$LIMINE_CONF"
        grep -nF 'side-root:$NAME' "$LIMINE_CONF"   # must print nothing; others' side-root entries are listed by their own names
-       grep -nF '$ESP_SUBDIR/$NAME/' "$LIMINE_CONF"   # STOP if this prints anything: an entry still uses these files, do not run step 2
+       grep -niF '$ESP_SUBDIR/$NAME/' "$LIMINE_CONF"   # STOP if this prints anything: an entry still uses these files, do not run step 2
        rm -f -- "$LIMINE_BAK"
   2) Frozen boot files:
        rm -rf -- "$COPY_DIR"
@@ -1094,8 +1095,8 @@ fi
 marker_lines
 PRE=$(mktemp /tmp/side-root-remove.XXXXXX)
 strip_block < "$LIMINE_CONF" > "$PRE" || die "Could not read the entries of $LIMINE_CONF. Nothing was changed."
-if grep -qF -- "$ESP_SUBDIR/$NAME/" "$PRE"; then
-  grep -nF -- "$ESP_SUBDIR/$NAME/" "$PRE" || true
+if grep -qiF -- "$ESP_SUBDIR/$NAME/" "$PRE"; then
+  grep -niF -- "$ESP_SUBDIR/$NAME/" "$PRE" || true
   die "STOP: another Limine entry still uses the boot files in $COPY_DIR (lines above, numbered as without this side root's own entry). Nothing was changed. Fix limine.conf, then run this script again."
 fi
 
@@ -1131,8 +1132,8 @@ no_pacman
 marker_lines
 # Another entry may have been added while the question was open: check the references again.
 strip_block < "$LIMINE_CONF" > "$PRE" || die "Could not re-read the entries of $LIMINE_CONF. Nothing was changed."
-if grep -qF -- "$ESP_SUBDIR/$NAME/" "$PRE"; then
-  grep -nF -- "$ESP_SUBDIR/$NAME/" "$PRE" || true
+if grep -qiF -- "$ESP_SUBDIR/$NAME/" "$PRE"; then
+  grep -niF -- "$ESP_SUBDIR/$NAME/" "$PRE" || true
   die "STOP: another Limine entry now uses the boot files in $COPY_DIR (lines above, numbered as without this side root's own entry). Nothing was changed. Fix limine.conf, then run this script again."
 fi
 if (( BL > 0 )); then
