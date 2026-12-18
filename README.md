@@ -163,7 +163,7 @@ entry, the frozen boot files, the subvolume (waiting until btrfs has released th
 Snapper restore point and the records. The same steps are written out in `<name>.notes` if you
 prefer to do them by hand.
 
-## The Limine boot menu, before and after
+## The Limine boot menu, with and without a side root
 
 <p align="center">
   <img src="assets/limine-menu.png" alt="Illustration: the Limine boot menu with an extra CachyOS (demo) entry at the end after creating a side root, and the original menu without it after removal" width="860">
