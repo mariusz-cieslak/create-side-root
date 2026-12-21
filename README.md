@@ -9,8 +9,8 @@ When you are done, delete the fork with one script.
 </p>
 
 <p align="center">
-  <a href="assets/create-side-root-promo.mp4"><img alt="Watch the video walkthrough (3 min)" src="assets/video-thumbnail.png" width="320"></a><br>
-  <sub>Video walkthrough (3 min)</sub>
+  <a href="https://youtu.be/xRcik65xV14"><img alt="Watch the video walkthrough on YouTube (3 min)" src="assets/video-thumbnail.png" width="320"></a><br>
+  <sub>Video walkthrough on YouTube (3 min)</sub>
 </p>
 
 <p align="center">
