@@ -9,6 +9,11 @@ When you are done, delete the fork with one script.
 </p>
 
 <p align="center">
+  <a href="assets/create-side-root-promo.mp4"><img alt="Watch the video walkthrough (3 min)" src="assets/video-thumbnail.png" width="320"></a><br>
+  <sub>Video walkthrough (3 min)</sub>
+</p>
+
+<p align="center">
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-1c2c6c">
   <img alt="191 test checks" src="https://img.shields.io/badge/tests-191%20checks-1c2c6c">
   <img alt="ShellCheck clean" src="https://img.shields.io/badge/shellcheck-clean-1c2c6c">
@@ -90,6 +95,24 @@ Limine block, records and removal script; a second run with the same name is ref
 What stays **shared** with the main system (inherited from your fstab): `/home` and any other
 mounts such as `/var/cache`, `/var/tmp`, `/srv`, `/root` and data disks. The script lists them
 in its plan. The machine ID is the same in both roots.
+
+### Test users inside a side root
+
+`/etc/passwd` and `/etc/shadow` are part of the snapshot, so a user account created inside the side
+root exists only there. It goes away with the side root, and the main system never sees it. That
+makes a side root a convenient place to work as a separate, throwaway user, for example to try a
+tool with a clean profile or to keep an experiment away from your normal account.
+
+If the new user's home directory is under the shared `/home`, its files stay on disk after the side
+root is removed (only the account itself is gone). To keep everything inside the side root, create
+the home somewhere that is not a shared mount, for example (assuming `/opt` is not a separate mount):
+
+```bash
+useradd -m -d /opt/testuser testuser
+```
+
+This is housekeeping, not a security boundary. The side root shares the kernel, `/home` and the
+other shared mounts with the main system, so it is not a sandbox for untrusted code.
 
 ## Requirements
 
