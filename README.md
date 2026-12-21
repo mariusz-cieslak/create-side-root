@@ -9,7 +9,7 @@ When you are done, delete the fork with one script.
 </p>
 
 <p align="center">
-  <a href="https://youtu.be/UV9FAtwHb9Q"><img alt="Watch the video walkthrough on YouTube (3 min)" src="assets/video-thumbnail.png" width="320"></a><br>
+  <a href="https://youtu.be/LPk9Zyc1X9o"><img alt="Watch the video walkthrough on YouTube (3 min)" src="assets/video-thumbnail.png" width="320"></a><br>
   <sub>Video walkthrough on YouTube (3 min)</sub>
 </p>
 
